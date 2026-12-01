@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Email Checker</title>
+<style>
+:root{
+  --bg:#f5f7fa; --card:#ffffff; --text:#1c2430; --muted:#6a7585; --border:#e1e6ee; --accent:#2f6fed; --accent-text:#fff;
+  --valid:#18864b; --valid-bg:#e3f6ea; --invalid:#c92a2a; --invalid-bg:#fdeaea;
+  --risky:#b36b00; --risky-bg:#fff2d9; --unknown:#5c6675; --unknown-bg:#eceff4; --info-bg:#eaf1ff;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#12161c; --card:#1b212a; --text:#e8ecf2; --muted:#98a3b3; --border:#2c3441; --accent:#5b93ff; --accent-text:#0b1220;
+    --valid:#4cd08a; --valid-bg:#15321f; --invalid:#ff7b7b; --invalid-bg:#3a1a1a;
+    --risky:#ffbe55; --risky-bg:#3a2c12; --unknown:#aab4c3; --unknown-bg:#2a313c; --info-bg:#1a2740;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
+h1{margin:0 0 4px;font-size:26px}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:18px}
+.banner{border-radius:10px;padding:12px 14px;margin-bottom:18px;font-size:14px;display:none}
+.banner.warn{display:block;background:var(--risky-bg);color:var(--risky)}
+.banner.ok{display:block;background:var(--valid-bg);color:var(--valid)}
+.banner.wait{display:block;background:var(--unknown-bg);color:var(--unknown)}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tab{border:1px solid var(--border);background:transparent;color:var(--text);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+.tab.active{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+input[type=text],textarea,select{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+textarea{min-height:120px;resize:vertical}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row > input[type=text]{flex:1;min-width:220px}
+button.primary{background:var(--accent);color:var(--accent-text);border:0;padding:11px 20px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+button.primary:disabled{opacity:.5;cursor:not-allowed}
+button.ghost{background:transparent;border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px}
+label.toggle{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:14px;margin-top:12px;cursor:pointer}
+.drop{border:2px dashed var(--border);border-radius:10px;padding:26px;text-align:center;color:var(--muted);cursor:pointer}
+.drop.over{border-color:var(--accent);background:var(--info-bg)}
+.hint{color:var(--muted);font-size:13px;margin-top:8px}
+.hidden{display:none !important}
+.progress{height:8px;border-radius:99px;background:var(--unknown-bg);overflow:hidden;margin:10px 0 4px}
+.progress > div{height:100%;width:0;background:var(--accent);transition:width .3s}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:16px}
+.stat{border:1px solid var(--border);border-radius:10px;padding:12px;cursor:pointer;background:var(--card)}
+.stat.active{outline:2px solid var(--accent)}
+.stat b{display:block;font-size:26px;line-height:1.1}
+.stat span{font-size:13px;color:var(--muted)}
+.stat.valid b{color:var(--valid)} .stat.invalid b{color:var(--invalid)} .stat.risky b{color:var(--risky)} .stat.unknown b{color:var(--unknown)}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.toolbar input{flex:1;min-width:200px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--border);vertical-align:top}
+tr.item{cursor:pointer} tr.item:hover td{background:var(--bg)}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.badge.valid{background:var(--valid-bg);color:var(--valid)}
+.badge.invalid{background:var(--invalid-bg);color:var(--invalid)}
+.badge.risky{background:var(--risky-bg);color:var(--risky)}
+.badge.unknown{background:var(--unknown-bg);color:var(--unknown)}
+.chip{display:inline-block;padding:1px 8px;border-radius:6px;background:var(--info-bg);color:var(--accent);font-size:12px;margin:0 4px 2px 0}
+.chip.warn{background:var(--risky-bg);color:var(--risky)}
+.email{font-weight:600;word-break:break-all}
+.detail-cell{color:var(--muted);max-width:360px}
+.report{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;padding:6px 0}
+.section{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--card)}
+.section h4{margin:0;padding:8px 12px;font-size:13px;background:var(--unknown-bg);color:var(--text)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:7px 12px;border-top:1px solid var(--border);font-size:13.5px}
+.kv span:first-child{color:var(--muted)} .kv span:last-child{text-align:right;word-break:break-word}
+.hero{display:flex;gap:16px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.hero .big{font-size:20px;font-weight:700}
+.hero p{margin:2px 0 0;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:26px}
+.err{color:var(--invalid);margin-top:10px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Email Checker</h1>
+  <p class="sub">Check syntax, domain, mail server and (when your network allows it) whether the mailbox really exists.</p>
+
+  <div id="banner" class="banner wait">Testing whether your internet allows mailbox checks (port 25)…</div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" data-tab="single">Single email</button>
+      <button class="tab" data-tab="list">Paste a list</button>
+      <button class="tab" data-tab="file">Excel / CSV file</button>
+    </div>
+
+    <div id="tab-single">
+      <div class="row">
+        <input type="text" id="singleInput" placeholder="name@example.com" autocomplete="off">
+        <button class="primary" id="singleBtn">Verify</button>
+      </div>
+    </div>
+
+    <div id="tab-list" class="hidden">
+      <textarea id="listInput" placeholder="Paste emails separated by new lines, commas or spaces"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="listBtn">Verify list</button>
+        <span class="hint" id="listCount"></span>
+      </div>
+    </div>
+
+    <div id="tab-file" class="hidden">
+      <div class="drop" id="drop">Drop an .xlsx / .xls / .csv file here, or click to choose<input type="file" id="fileInput" accept=".xlsx,.xls,.csv" class="hidden"></div>
+      <div id="fileInfo" class="hidden" style="margin-top:12px">
+        <div class="row">
+          <span id="fileName" style="font-weight:600"></span>
+          <label>Email column: <select id="colSelect" style="width:auto"></select></label>
+          <button class="primary" id="fileBtn">Verify</button>
+        </div>
+        <div class="hint" id="fileCount"></div>
+      </div>
+    </div>
+
+    <label class="toggle"><input type="checkbox" id="smtpToggle" checked> Check if the mailbox exists (SMTP)</label>
+    <div class="err" id="error"></div>
+  </div>
+
+  <div id="results" class="hidden">
+    <div class="card">
+      <div id="progressBox">
+        <div class="row" style="justify-content:space-between"><b id="progressText">Checking…</b><span class="hint" id="progressPct"></span></div>
+        <div class="progress"><div id="bar"></div></div>
+      </div>
+
+      <div id="heroBox" class="hidden"></div>
+
+      <div id="listBox">
+        <div class="stats" id="stats"></div>
+        <div class="toolbar">
+          <input type="text" id="search" placeholder="Search emails or details…">
+          <button class="ghost" id="dlXlsx">Download Excel</button>
+          <button class="ghost" id="dlCsv">Download CSV</button>
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Email</th><th>Status</th><th>Mailbox</th><th>Flags</th><th>Checked via</th><th>Details</th></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <div class="hint">Click a row to open the full report for that email.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+let jobId = null, results = [], total = 0, filter = "all", timer = null, fileData = null, expanded = new Set();
+
+/* ---------- helpers ---------- */
+function esc(v){ return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function group(status){
+  if (status === "Valid") return "valid";
+  if (status === "Invalid") return "invalid";
+  if (status === "Risky") return "risky";
+  return "unknown";
+}
+function badge(r){ return `<span class="badge ${group(r.status)}">${esc(r.status || "…")}</span>`; }
+function parseEmails(text){ return [...new Set(text.split(/[\s,;]+/).map(e => e.trim()).filter(Boolean))]; }
+function showError(m){ $("#error").textContent = m || ""; }
+
+/* ---------- port 25 banner ---------- */
+async function loadStatus(){
+  try{
+    const s = await (await fetch("/api/status")).json();
+    const b = $("#banner");
+    if (s.port25 === null){ setTimeout(loadStatus, 1500); return; }
+    if (s.port25){ b.className = "banner ok"; b.textContent = "Mailbox checking is available: your network allows direct SMTP (port 25)."; }
+    else { b.className = "banner warn";
+      b.textContent = "Port 25 is blocked on your internet connection, so mailbox existence cannot be checked from here. You still get syntax, provider rules, DNS/MX and flag checks. For mailbox results, run this on a server or network that allows port 25 (for example a VPS)."; }
+  }catch(e){ setTimeout(loadStatus, 3000); }
+}
+loadStatus();
+
+/* ---------- tabs ---------- */
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === t));
+  ["single","list","file"].forEach(n => $("#tab-"+n).classList.toggle("hidden", n !== t.dataset.tab));
+  showError("");
+}));
+
+/* ---------- inputs ---------- */
+$("#singleBtn").onclick = () => { const v = $("#singleInput").value.trim(); v ? start([v]) : showError("Enter an email address."); };
+$("#singleInput").addEventListener("keydown", e => { if (e.key === "Enter") $("#singleBtn").click(); });
+$("#listInput").addEventListener("input", () => { const n = parseEmails($("#listInput").value).length; $("#listCount").textContent = n ? n + " unique emails" : ""; });
+$("#listBtn").onclick = () => { const l = parseEmails($("#listInput").value); l.length ? start(l) : showError("Paste at least one email."); };
+
+const drop = $("#drop"), fileInput = $("#fileInput");
+drop.onclick = () => fileInput.click();
+["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => { if (e.dataTransfer.files[0]) uploadFile(e.dataTransfer.files[0]); });
+fileInput.onchange = () => { if (fileInput.files[0]) uploadFile(fileInput.files[0]); };
+
+async function uploadFile(file){
+  showError("");
+  try{
+    const res = await fetch("/api/upload", {method:"POST", headers:{"X-Filename": file.name}, body: await file.arrayBuffer()});
+    const d = await res.json();
+    if (d.error) throw new Error(d.error);
+    fileData = d;
+    $("#fileName").textContent = file.name;
+    $("#colSelect").innerHTML = d.columns.map(c => `<option ${c === d.guess ? "selected" : ""}>${esc(c)}</option>`).join("");
+    $("#fileInfo").classList.remove("hidden");
+    updateFileCount();
+  }catch(e){ showError("Could not read the file: " + e.message); }
+}
+function updateFileCount(){
+  const n = parseEmails((fileData.data[$("#colSelect").value] || []).join("\n")).length;
+  $("#fileCount").textContent = n + " unique values in this column";
+}
+$("#colSelect").onchange = updateFileCount;
+$("#fileBtn").onclick = () => start(parseEmails((fileData.data[$("#colSelect").value] || []).join("\n")));
+
+/* ---------- running a check ---------- */
+async function start(emails){
+  showError("");
+  clearInterval(timer);
+  try{
+    const res = await fetch("/api/check", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({emails, smtp: $("#smtpToggle").checked})});
+    const d = await res.json();
+    if (d.error) throw new Error(d.error);
+    jobId = d.job; total = d.total; results = []; filter = "all"; expanded = new Set(); $("#search").value = "";
+    $("#results").classList.remove("hidden");
+    $("#progressBox").classList.remove("hidden");
+    $("#heroBox").classList.toggle("hidden", total !== 1);
+    $("#listBox").classList.toggle("hidden", total === 1);
+    poll();
+    timer = setInterval(poll, 1000);
+    $("#results").scrollIntoView({behavior:"smooth"});
+  }catch(e){ showError(e.message); }
+}
+async function poll(){
+  try{
+    const d = await (await fetch("/api/job/" + jobId)).json();
+    results = d.results.filter(Boolean);
+    const pct = d.total ? Math.round(d.done / d.total * 100) : 100;
+    $("#bar").style.width = pct + "%";
+    $("#progressText").textContent = d.finished ? "Finished" : `Checking… ${d.done} of ${d.total}`;
+    $("#progressPct").textContent = pct + "%";
+    render();
+    if (d.finished){ clearInterval(timer); setTimeout(() => $("#progressBox").classList.add("hidden"), 600); }
+  }catch(e){ /* keep polling */ }
+}
+
+/* ---------- rendering ---------- */
+function flags(r){
+  const out = [];
+  if (r.role_account === "Yes") out.push('<span class="chip warn">Role account</span>');
+  if (r.disposable === "Yes") out.push('<span class="chip warn">Disposable</span>');
+  if (r.free_provider === "Yes") out.push('<span class="chip">Free provider</span>');
+  if (r.catch_all === "Yes") out.push('<span class="chip warn">Catch-all</span>');
+  if (r.typo_suggestion) out.push(`<span class="chip warn">Did you mean ${esc(r.typo_suggestion)}?</span>`);
+  return out.join("") || "-";
+}
+function report(r){
+  const kv = (k, v) => `<div class="kv"><span>${k}</span><span>${esc(v === "" || v == null ? "-" : v)}</span></div>`;
+  return `<div class="report">
+    <div class="section"><h4>Syntax validation</h4>${kv("Syntax valid", r.syntax_valid)}${kv("Local part", r.local_part)}${kv("Domain", r.domain)}${kv("Provider rules OK", r.isp_syntax_ok)}</div>
+    <div class="section"><h4>Classification</h4>${kv("Free provider", r.free_provider)}${kv("Disposable", r.disposable)}${kv("Role account", r.role_account)}${kv("Typo suggestion", r.typo_suggestion)}</div>
+    <div class="section"><h4>Mail server</h4>${kv("MX records", r.mx_records)}${kv("SMTP server", r.smtp_server)}${kv("SMTP reply", (r.smtp_code + " " + r.smtp_message).trim())}${kv("Catch-all domain", r.catch_all)}</div>
+    <div class="section"><h4>Mailbox</h4>${kv("Mailbox exists", r.mailbox_exists)}${kv("Result", r.result)}${kv("Checked via", r.method)}${kv("Details", r.detail)}</div>
+  </div>`;
+}
+function renderStats(){
+  const c = {all: results.length, valid:0, invalid:0, risky:0, unknown:0};
+  results.forEach(r => c[group(r.status)]++);
+  const defs = [["all","Total","all"],["valid","Valid","valid"],["invalid","Invalid","invalid"],["risky","Risky","risky"],["unknown","Unknown","unknown"]];
+  $("#stats").innerHTML = defs.map(([k,l,cls]) =>
+    `<div class="stat ${cls} ${filter === k ? "active" : ""}" data-f="${k}"><b>${c[k]}</b><span>${l}</span></div>`).join("");
+  document.querySelectorAll(".stat").forEach(s => s.onclick = () => { filter = s.dataset.f; render(); });
+}
+function render(){
+  if (total === 1){
+    const r = results[0];
+    if (!r){ $("#heroBox").innerHTML = ""; return; }
+    $("#heroBox").innerHTML = `<div class="hero">${badge(r)}<div><div class="big">${esc(r.email)}</div><p>${esc(r.detail)}</p></div></div>` + report(r);
+    return;
+  }
+  renderStats();
+  const q = $("#search").value.trim().toLowerCase();
+  const rows = results.map((r, i) => [r, i]).filter(([r]) =>
+    (filter === "all" || group(r.status) === filter) &&
+    (!q || (r.email + " " + r.detail + " " + r.status).toLowerCase().includes(q)));
+  $("#tbody").innerHTML = rows.length ? rows.map(([r, i]) => `
+    <tr class="item" data-i="${i}">
+      <td class="email">${esc(r.email)}</td><td>${badge(r)}</td><td>${esc(r.mailbox_exists || "-")}</td>
+      <td>${flags(r)}</td><td>${esc(r.method)}</td><td class="detail-cell">${esc(r.detail)}</td>
+    </tr>` + (expanded.has(i) ? `<tr><td colspan="6">${report(r)}</td></tr>` : "")).join("")
+    : `<tr><td colspan="6" class="empty">No results to show.</td></tr>`;
+  document.querySelectorAll("tr.item").forEach(tr => tr.onclick = () => {
+    const i = +tr.dataset.i; expanded.has(i) ? expanded.delete(i) : expanded.add(i); render();
+  });
+}
+$("#search").addEventListener("input", render);
+$("#dlXlsx").onclick = () => { if (jobId) location.href = `/api/download/${jobId}?format=xlsx`; };
+$("#dlCsv").onclick = () => { if (jobId) location.href = `/api/download/${jobId}?format=csv`; };
+</script>
+</body>
+</html>

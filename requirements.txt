@@ -1,0 +1,4 @@
+email-validator
+dnspython
+pandas
+openpyxl
